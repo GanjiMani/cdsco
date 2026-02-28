@@ -21,6 +21,7 @@ import {
   XAxis,
   YAxis
 } from "recharts";
+import IndiaMap from "./components/IndiaMap";
 import { failureCategories, monthlyTrends, nsqRecords, scheduleMClauses, sections, topProducts } from "./data";
 
 const nav = [
@@ -32,6 +33,46 @@ const nav = [
 ];
 
 const colors = ["#0f766e", "#ea580c", "#1d4ed8", "#9f1239", "#4d7c0f", "#0e7490", "#ca8a04"];
+const indiaStateCoordinates = [
+  { name: "Maharashtra", coordinates: [75.7139, 19.7515] as [number, number] },
+  { name: "Gujarat", coordinates: [71.1924, 22.2587] as [number, number] },
+  { name: "Karnataka", coordinates: [75.7139, 15.3173] as [number, number] },
+  { name: "Tamil Nadu", coordinates: [78.6569, 11.1271] as [number, number] },
+  { name: "Telangana", coordinates: [79.0193, 18.1124] as [number, number] },
+  { name: "Andhra Pradesh", coordinates: [79.74, 15.9129] as [number, number] },
+  { name: "Kerala", coordinates: [76.2711, 10.8505] as [number, number] },
+  { name: "Rajasthan", coordinates: [73.2176, 27.0238] as [number, number] },
+  { name: "Madhya Pradesh", coordinates: [78.6569, 22.9734] as [number, number] },
+  { name: "Uttar Pradesh", coordinates: [80.9462, 26.8467] as [number, number] },
+  { name: "Punjab", coordinates: [75.3412, 31.1471] as [number, number] },
+  { name: "Haryana", coordinates: [76.0856, 29.0588] as [number, number] },
+  { name: "West Bengal", coordinates: [87.855, 22.9868] as [number, number] },
+  { name: "Delhi", coordinates: [77.1025, 28.7041] as [number, number] },
+  { name: "Odisha", coordinates: [85.0985, 20.9517] as [number, number] },
+  { name: "Bihar", coordinates: [85.3131, 25.0961] as [number, number] },
+  { name: "Assam", coordinates: [92.9376, 26.2006] as [number, number] },
+  { name: "Chhattisgarh", coordinates: [81.8661, 21.2787] as [number, number] },
+  { name: "Jharkhand", coordinates: [85.2799, 23.6102] as [number, number] },
+  { name: "Uttarakhand", coordinates: [79.0193, 30.0668] as [number, number] },
+  { name: "Himachal Pradesh", coordinates: [77.1734, 31.1048] as [number, number] },
+  { name: "Jammu and Kashmir", coordinates: [75.3412, 33.7782] as [number, number] },
+  { name: "Goa", coordinates: [74.124, 15.2993] as [number, number] },
+  { name: "Tripura", coordinates: [91.9882, 23.9408] as [number, number] },
+  { name: "Meghalaya", coordinates: [91.3662, 25.467] as [number, number] },
+  { name: "Nagaland", coordinates: [94.5624, 26.1584] as [number, number] },
+  { name: "Manipur", coordinates: [93.9063, 24.6637] as [number, number] },
+  { name: "Mizoram", coordinates: [92.9376, 23.1645] as [number, number] },
+  { name: "Sikkim", coordinates: [88.5122, 27.533] as [number, number] },
+  { name: "Andaman and Nicobar Islands", coordinates: [92.6586, 11.7401] as [number, number] },
+  { name: "Lakshadweep", coordinates: [72.6417, 10.5667] as [number, number] }
+];
+const stateNameAlias: Record<string, string> = {
+  odisa: "odisha",
+  orissa: "odisha",
+  pondicherry: "puducherry",
+  "jammu & kashmir": "jammu and kashmir",
+  "andaman and nicobar": "andaman and nicobar islands"
+};
 
 function pct(v: number) {
   return `${v.toFixed(2)}%`;
@@ -39,6 +80,11 @@ function pct(v: number) {
 
 function yearInRange(year: number, minY: number, maxY: number) {
   return year >= minY && year <= maxY;
+}
+
+function normalizeStateKey(name: string) {
+  const normalized = name.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
+  return stateNameAlias[normalized] ?? normalized;
 }
 
 export function App() {
@@ -214,8 +260,6 @@ function OverviewPage({
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </section>
-      <section className="grid-2">
         <div className="card">
           <h3>Top Problematic Schedule M Sections</h3>
           <ResponsiveContainer width="100%" height={260}>
@@ -230,29 +274,29 @@ function OverviewPage({
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div className="card">
-          <h3>Recent NSQ Alert Summary</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Product</th>
-                <th>Failure</th>
-                <th>Lab</th>
+      </section>
+      <section className="card">
+        <h3>Recent NSQ Alert Summary</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Product</th>
+              <th>Failure</th>
+              <th>Lab</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentSummary.map((r) => (
+              <tr key={`${r.batchNo}${r.alertMonth}`}>
+                <td>{r.alertMonth}</td>
+                <td>{r.productName}</td>
+                <td>{r.failureParameter}</td>
+                <td>{r.labType}</td>
               </tr>
-            </thead>
-            <tbody>
-              {recentSummary.map((r) => (
-                <tr key={`${r.batchNo}${r.alertMonth}`}>
-                  <td>{r.alertMonth}</td>
-                  <td>{r.productName}</td>
-                  <td>{r.failureParameter}</td>
-                  <td>{r.labType}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </section>
     </>
   );
@@ -269,6 +313,24 @@ function AnalysisPage({
   search: string;
   setSearch: (v: string) => void;
 }) {
+  const indiaMapStateCounts = useMemo(
+    () =>
+      filteredRecords.reduce<Record<string, number>>((acc, r) => {
+        const state = normalizeStateKey(r.manufacturerState);
+        acc[state] = (acc[state] ?? 0) + 1;
+        return acc;
+      }, {}),
+    [filteredRecords]
+  );
+  const mapStates = useMemo(
+    () =>
+      indiaStateCoordinates.map((state) => ({
+        ...state,
+        count: indiaMapStateCounts[normalizeStateKey(state.name)] ?? 0
+      })),
+    [indiaMapStateCounts]
+  );
+
   return (
     <>
       <section className="card">
@@ -384,6 +446,10 @@ function AnalysisPage({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="card">
+        <h3>India State NSQ Count Map</h3>
+        <IndiaMap stateCounts={mapStates} />
       </section>
     </>
   );
